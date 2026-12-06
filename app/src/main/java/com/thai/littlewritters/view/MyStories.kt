@@ -25,6 +25,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thai.littlewritters.controller.ProjectController
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import com.thai.littlewritters.model.StoryProject
+import kotlinx.coroutines.launch
 
 /**
  * This page is for show all user's stories,
@@ -35,15 +39,21 @@ fun MyStories(
     controller: ProjectController,
     backClick: () -> Unit,
     storyClick: (Int) -> Unit,
-    deleteProject: (Int) -> Unit = {}
+    deleteProject: suspend (Int) -> Unit = {}
 ) {
     //Colors of the app
     val purple = Color(0xFF6A1B9A)
     val gold = Color(0xFFD4A017)
 
+    val scope = rememberCoroutineScope()
+
     //List of stories load from the controller
     var stories by remember {
-        mutableStateOf(controller.getAllProjects())
+        mutableStateOf(emptyList<StoryProject>())
+    }
+
+    LaunchedEffect(controller) {
+        stories = controller.getAllProjects()
     }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { paddingValues ->
@@ -78,7 +88,7 @@ fun MyStories(
                 }
             }
 
-            if (stories.isEmpty()){
+            if (stories.isEmpty()) {
                 //This is for the message when does not exist stories
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -137,8 +147,10 @@ fun MyStories(
                             //This is for delete the story and refresh the list
                             OutlinedButton(
                                 onClick = {
-                                    deleteProject(story.id)
-                                    stories = controller.getAllProjects()
+                                    scope.launch {
+                                        deleteProject(story.id)
+                                        stories = controller.getAllProjects()
+                                    }
                                 },
                                 Modifier.padding(10.dp),
                                 border = BorderStroke(1.dp, Color(0xFFB00020))

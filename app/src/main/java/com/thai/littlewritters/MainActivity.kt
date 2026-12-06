@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.thai.littlewritters.controller.ProjectController
-import com.thai.littlewritters.data.JsonProjectData
 import com.thai.littlewritters.model.Chapter
 import com.thai.littlewritters.ui.theme.LittleWrittersTheme
 import com.thai.littlewritters.view.Index
@@ -17,13 +16,17 @@ import com.thai.littlewritters.view.MyStories
 import com.thai.littlewritters.view.StartWriting
 import com.thai.littlewritters.view.ChapterEditor
 import com.thai.littlewritters.model.Note
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import com.thai.littlewritters.data.FirestoreProjectData
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val projectData = JsonProjectData(applicationContext)
+        val projectData = FirestoreProjectData()
         val controller = ProjectController(projectData)
 
         setContent {
@@ -39,6 +42,17 @@ class MainActivity : ComponentActivity() {
                 var draftChapters by remember { mutableStateOf<List<Chapter>>(emptyList()) }
                 var draftNotes by remember { mutableStateOf<List<Note>>(emptyList()) }
                 var isDraftLoaded by remember { mutableStateOf(false) }
+                var existingNotes by remember { mutableStateOf<List<Note>>(emptyList()) }
+
+                val scope = rememberCoroutineScope()
+
+                LaunchedEffect(selectedProjectId, currentView) {
+                    if (currentView == "edit_chapter" && selectedProjectId != null) {
+                        existingNotes = controller.getNotes(selectedProjectId!!)
+                    } else {
+                        existingNotes = emptyList()
+                    }
+                }
 
                 when (currentView) {
                     "index" -> Index(
@@ -47,6 +61,7 @@ class MainActivity : ComponentActivity() {
                             draftTitle = ""
                             draftDescription = ""
                             draftChapters = emptyList()
+                            draftNotes = emptyList()
                             isDraftLoaded = true
                             currentView = "start_writing"
                         },
@@ -61,6 +76,7 @@ class MainActivity : ComponentActivity() {
                         title = draftTitle,
                         description = draftDescription,
                         chapters = draftChapters,
+                        notes = draftNotes,
                         isDraftLoaded = isDraftLoaded,
                         onDraftLoaded = { loadedTitle, loadedDescription, loadedChapters ->
                             draftTitle = loadedTitle
@@ -78,6 +94,7 @@ class MainActivity : ComponentActivity() {
                         },
                         storySaved = {
                             selectedProjectId = null
+                            draftNotes = emptyList()
                             isDraftLoaded = false
                             currentView = "my_stories"
                         },
@@ -90,8 +107,6 @@ class MainActivity : ComponentActivity() {
                     "edit_chapter" -> {
                         val currentChapter = chapterToEdit
                         if (currentChapter != null) {
-                            val existingNotes =
-                                selectedProjectId?.let { controller.getNotes(it) } ?: emptyList()
                             val allCurrentNotes = existingNotes + draftNotes
                             val nextNoteId =
                                 ((existingNotes + draftNotes).maxOfOrNull { it.id } ?: 0) + 1
@@ -112,16 +127,24 @@ class MainActivity : ComponentActivity() {
                                 },
                                 addNote = { newNote ->
                                     val activeProjectId = selectedProjectId
+
                                     if (activeProjectId != null) {
-                                        controller.addNote(activeProjectId, newNote)
+                                        scope.launch {
+                                            controller.addNote(activeProjectId, newNote)
+                                            existingNotes = controller.getNotes(activeProjectId)
+                                        }
                                     } else {
                                         draftNotes = draftNotes + newNote
                                     }
                                 },
                                 deleteNote = { noteId ->
                                     val activeProjectId = selectedProjectId
+
                                     if (activeProjectId != null) {
-                                        controller.deleteNote(activeProjectId, noteId)
+                                        scope.launch {
+                                            controller.deleteNote(activeProjectId, noteId)
+                                            existingNotes = controller.getNotes(activeProjectId)
+                                        }
                                     } else {
                                         draftNotes = draftNotes.filterNot { it.id == noteId }
                                     }
@@ -137,6 +160,7 @@ class MainActivity : ComponentActivity() {
                         },
                         storyClick = { projectId ->
                             selectedProjectId = projectId
+                            draftNotes = emptyList()
                             isDraftLoaded = false
                             currentView = "start_writing"
                         },

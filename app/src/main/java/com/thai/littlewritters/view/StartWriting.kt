@@ -38,6 +38,10 @@ import com.thai.littlewritters.model.Chapter
 import com.thai.littlewritters.model.StateOfChapter
 import com.thai.littlewritters.model.StoryProject
 import com.thai.littlewritters.controller.ProjectController
+import com.thai.littlewritters.model.Note
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+
 
 /**
  * This is the page for create a new story or edit an existing story
@@ -50,6 +54,7 @@ fun StartWriting(
     title: String,
     description: String,
     chapters: List<Chapter>,
+    notes: List<Note>,
     isDraftLoaded: Boolean,
     onDraftLoaded: (String, String, List<Chapter>) -> Unit,
     titleChange: (String) -> Unit,
@@ -63,19 +68,33 @@ fun StartWriting(
     val purple = Color(0xFF6A1B9A)
     val gold = Color(0xFFD4A017)
 
+    val scope = rememberCoroutineScope()
+
     //This is for stories preexist
-    val existingProject = remember(projectId) {
-        projectId?.let { controller.getProjectById(it) }
+    var existingProject by remember(projectId) {
+        mutableStateOf<StoryProject?>(null)
     }
 
     //This is for load project data
-    LaunchedEffect(projectId, isDraftLoaded) {
-        if (!isDraftLoaded) {
-            onDraftLoaded(
-                existingProject?.title ?: "",
-                existingProject?.description ?: "",
-                existingProject?.chapters?.toList() ?: emptyList()
-            )
+    LaunchedEffect(projectId) {
+        if (projectId != null) {
+            existingProject = controller.getProjectById(projectId)
+
+            existingProject?.let { project ->
+                if (!isDraftLoaded) {
+                    onDraftLoaded(
+                        project.title,
+                        project.description,
+                        project.chapters.toList()
+                    )
+                }
+            }
+        }else {
+            existingProject = null
+
+            if (!isDraftLoaded) {
+                onDraftLoaded("", "", emptyList())
+            }
         }
     }
 
@@ -209,28 +228,31 @@ fun StartWriting(
                             val cleanTitle = title.trim().ifEmpty { "Untitled Story" }
                             val cleanDescription = description.trim()
 
-                            if (existingProject != null) {
-                                val updatedStory = StoryProject(
-                                    id = existingProject.id,
-                                    title = cleanTitle,
-                                    description = cleanDescription,
-                                    chapters = chapters.toMutableList(),
-                                    notes = existingProject.notes.toMutableList()
-                                )
-                                controller.updateProject(updatedStory)
-                            } else {
-                                val nextProjectId =
-                                    (controller.getAllProjects().maxOfOrNull { it.id } ?: 0) + 1
-                                val newStory = StoryProject(
-                                    id = nextProjectId,
-                                    title = cleanTitle,
-                                    description = cleanDescription,
-                                    chapters = chapters.toMutableList()
-                                )
-                                controller.createProject(newStory)
-                            }
+                            scope.launch {
+                                if (existingProject != null) {
+                                    val updatedStory = StoryProject(
+                                        id = existingProject!!.id,
+                                        title = cleanTitle,
+                                        description = cleanDescription,
+                                        chapters = chapters.toMutableList(),
+                                        notes = existingProject!!.notes.toMutableList()
+                                    )
+                                    controller.updateProject(updatedStory)
+                                } else {
+                                    val nextProjectId =
+                                        (controller.getAllProjects().maxOfOrNull { it.id } ?: 0) + 1
+                                    val newStory = StoryProject(
+                                        id = nextProjectId,
+                                        title = cleanTitle,
+                                        description = cleanDescription,
+                                        chapters = chapters.toMutableList(),
+                                        notes = notes.toMutableList()
+                                    )
+                                    controller.createProject(newStory)
+                                }
 
-                            storySaved()
+                                storySaved()
+                            }
                         },
                         modifier = Modifier
                             .fillMaxWidth()

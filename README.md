@@ -2,10 +2,13 @@
 
 Little Writers is a writing application I designed for people who enjoy creating stories, especially novels. 
 The goal is to provide a space where writers can organize their projects, manage chapters, and store notes and 
-ideas related to their stories (with plans to add character profiles and map creation). This is the second version; 
-the first can be found here ([first version](https://github.com/thailisg/LittleWritersProject)). It was developed using 
-Kotlin and Jetpack Compose. Contains features like creating stories, adding chapters, and add notes, etc. Now 
-have a more user-friendly interface.
+ideas related to their stories (with plans to add character profiles and map creation).
+
+This is version 1.2 of the application. The previous versions works with local storage using JSON, but this version works with
+Firebase as a cloud database. This allows the application to store and bring stories, chapters, and notes 
+from the cloud instead of a local JSON file.
+
+the first version can be found here ([first version](https://github.com/thailisg/LittleWritersProject)). 
 
 When you enter to the application, you will see two options:
 1. Start Writing: if you selected this option this will take you to a page where you can add a title and a description or 
@@ -20,13 +23,28 @@ the "Start Writing" option, but with your story's existing information loaded an
 I designed this application with writers in mind. I personally enjoy writing stories, and although I have used many 
 different apps, I encountered certain limitations that I feel stop the creative process. That is why I decided to 
 develop my own application to remove those barriers and address the aspects I wanted to improve.
-This second version features an enhanced interface, but there is still much to add and refine, 
-implementing character profiles and allowing for flexible editing of the text within each chapter. 
-My objective is to create an intuitive Android application that is free from those frustrating limitations.
 
-Link for the video demonstration (soon)
+Link for the video demonstration
 
-[Software Demo Video](https://youtu.be/8woAkeUC6Ug)
+[Software Demo Video](https://youtu.be/OeP7ZbZUynw)
+
+# Cloud Database
+
+Little Writers currently uses Firebase for cloud database storage. It is a NoSQL database.
+
+It currently has three collections:
+Projects: where the general project the stories themselves is stored.
+Chapters: where the chapters associated with each project are stored.
+Notes: where the notes associated with each project are also stored.
+
+The chapters and notes collections use a projectId to associate each document with their story.
+The file that communicate with Firestore is FirestoreProjectData, which contains 
+the respective CRUD operations in addition to two new functions:
+
+buildProject: retrieves the chapters and notes associated with a story and combines them with their main 
+information to bring a complete StoryProject.
+
+saveRelatedData: saves the chapters and notes associated with a project and deletes documents that are no more part of lists.
 
 # Development Environment
 
@@ -36,19 +54,19 @@ To develop the second version of Little Writers, I used the following:
 - Programming language: Kotlin
 - UI toolkit: Jetpack Compose
 - Build system: Gradle
-- Local storage: JSON file (`JsonProjectData` and `ProjectController`) to keep stories, chapters, 
-and notes saved across app restarts (with serialization)
+- Cloud database: Firestore
+- Library: Kotlin Coroutines
 
 # Useful Websites
 
 {Make a list of websites that you found helpful in this project}
 * [Official Kotlin documentation](https://kotlinlang.org/docs/home.html)
-* [Official Jetpack Compose documentation](https://developer.android.com/develop/ui/compose/documentation?hl=es-419&authuser=1)
-* [Kotlin and Jetpack compose course](https://www.youtube.com/watch?v=i1PNVWd_dTY)
+* [Firebase Documentation](https://firebase.google.com/docs/firestore/quickstart?hl=es-419&authuser=0&_gl=1*157uqa7*_ga*MTIzODY4OTI4NC4xNzk1NzA1NTg1*_ga_CW55HF8NVT*czE3OTYyNDU1MzYkbzkkZzEkdDE3OTYyNDU4NDAkajE1JGwwJGgw#android)
+* [Official Jetpack Compose documentation](https://developer.android.com/develop/ui/compose/side-effects?hl=es-419)
 
 # Future Work
 
 * Character cards: implement CRUD functionality to create, view, update, and delete character cards
 * Customizable text: the text area where chapters are written should be customizable
 * Add confirmation message when deleting stories or chapters, for example
-* Add a cloud database instead of have all store in a JSON file
+* Add the possibility to create maps

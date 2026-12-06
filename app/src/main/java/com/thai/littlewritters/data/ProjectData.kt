@@ -6,24 +6,24 @@ import com.thai.littlewritters.model.Note
 
 interface ProjectData {
     /*=======General functions for projects=========*/
-    fun createProject(project: StoryProject)
-    fun getAllProjects(): List<StoryProject>
-    fun getProjectById(id: Int): StoryProject?
-    fun updateProject(project: StoryProject)
-    fun deleteProject(id: Int)
+    suspend fun createProject(project: StoryProject)
+    suspend fun getAllProjects(): List<StoryProject>
+    suspend fun getProjectById(id: Int): StoryProject?
+    suspend fun updateProject(project: StoryProject)
+    suspend fun deleteProject(id: Int)
 
     /*=======Functions for chapters in projects=======*/
-    fun addChapter(projectId: Int, chapter: Chapter)
-    fun getChapters(projectId: Int): List<Chapter>
-    fun getChapterById(projectId: Int, chapterId: Int): Chapter?
-    fun updateChapter(projectId: Int, chapter: Chapter)
-    fun deleteChapter(projectId: Int, chapterId: Int)
+    suspend fun addChapter(projectId: Int, chapter: Chapter)
+    suspend fun getChapters(projectId: Int): List<Chapter>
+    suspend fun getChapterById(projectId: Int, chapterId: Int): Chapter?
+    suspend fun updateChapter(projectId: Int, chapter: Chapter)
+    suspend fun deleteChapter(projectId: Int, chapterId: Int)
 
     /* ===============Note Functions================= */
 
-    fun addNote(projectId: Int, note: Note)
-    fun getNotes(projectId: Int): List<Note>
-    fun getNoteById(projectId: Int, noteId: Int): Note?
-    fun updateNote(projectId: Int, note: Note)
-    fun deleteNote(projectId: Int, noteId: Int)
+    suspend fun addNote(projectId: Int, note: Note)
+    suspend fun getNotes(projectId: Int): List<Note>
+    suspend fun getNoteById(projectId: Int, noteId: Int): Note?
+    suspend fun updateNote(projectId: Int, note: Note)
+    suspend fun deleteNote(projectId: Int, noteId: Int)
 }
